@@ -94,30 +94,40 @@ AI 自动迭代直到完成目标，完整记录所有细节（含失败路径�
 
 ---
 
-## 🚀 安装
+## 🚀 安装与跨机器全量恢复
 
-**全局安装（推荐）**：
+**新机器一键安装技能并恢复全局配置（推荐）**：
 
-```bash
-cd ~/.claude/skills/
+在任意目录克隆本仓库后运行安装脚本，会自动把公开技能装入 `~/.gemini/config/skills/`（及 `~/.claude/skills/`），同时从配套私有仓库 `yinrong/yin-ai-dotfiles` 拉取并恢复全套全局配置（含 `GEMINI.md`、`mcp_config.json`、`feishu.json`、`superdev-antigravity.json`、`config.json`、个人全局技能、`~/.zcode/skills/` 与 `superdev-antigravity` 插件）：
+
+```powershell
+# Windows (PowerShell)
 git clone https://github.com/yinrong/yin-ai-skills.git
+cd yin-ai-skills
+powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-然后在任何项目中使用：
 ```bash
-/recursive-research <主题>
-/code-iteration <实验名> "<目标>"
-/memory-sync init
+# macOS / Linux
+git clone https://github.com/yinrong/yin-ai-skills.git
+cd yin-ai-skills
+bash ./install.sh
 ```
 
-**项目级安装**：
+> 仅在公共机器安装公开技能、不拉取私有全局配置时，可加 `-SkipDotfiles`（Windows）或 `--skip-dotfiles`（macOS/Linux）。
+
+**从本机反向备份全局配置到私有仓库**：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\backup-global-config.ps1
+```
+
+**项目级安装（仅当前项目可用）**：
 
 ```bash
 cd your-project/.claude/skills/
 git clone https://github.com/yinrong/yin-ai-skills.git
 ```
-
-Skills 仅在该项目中可用。
 
 ---
 
