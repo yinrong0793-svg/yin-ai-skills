@@ -4,7 +4,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$DotfilesRepo = $(if ($env:YIN_AI_DOTFILES_REPO) { $env:YIN_AI_DOTFILES_REPO } else { 'https://github.com/yinrong/yin-ai-dotfiles.git' }),
+    [string]$DotfilesRepo = $(if ($env:YIN_AI_DOTFILES_REPO) { $env:YIN_AI_DOTFILES_REPO } else { 'https://github.com/yinrong0793-svg/yin-ai-dotfiles.git' }),
     [string]$DotfilesDir = (Join-Path $env:USERPROFILE '.yin-ai-dotfiles'),
     [string]$GeminiConfigDir = (Join-Path $env:USERPROFILE '.gemini\config'),
     [string]$ClaudeSkillsDir = (Join-Path $env:USERPROFILE '.claude\skills'),

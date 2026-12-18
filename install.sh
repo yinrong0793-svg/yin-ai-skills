@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-DOTFILES_REPO="${YIN_AI_DOTFILES_REPO:-https://github.com/yinrong/yin-ai-dotfiles.git}"
+DOTFILES_REPO="${YIN_AI_DOTFILES_REPO:-https://github.com/yinrong0793-svg/yin-ai-dotfiles.git}"
 DOTFILES_DIR="${HOME}/.yin-ai-dotfiles"
 GEMINI_CONFIG_DIR="${HOME}/.gemini/config"
 CLAUDE_SKILLS_DIR="${HOME}/.claude/skills"

@@ -98,7 +98,7 @@ AI 自动迭代直到完成目标，完整记录所有细节（含失败路径�
 
 **新机器一键安装技能并恢复全局配置（推荐）**：
 
-在任意目录克隆本仓库后运行安装脚本，会自动把公开技能装入 `~/.gemini/config/skills/`（及 `~/.claude/skills/`），同时从配套私有仓库 `yinrong/yin-ai-dotfiles` 拉取并恢复全套全局配置（含 `GEMINI.md`、`mcp_config.json`、`feishu.json`、`superdev-antigravity.json`、`config.json`、个人全局技能、`~/.zcode/skills/` 与 `superdev-antigravity` 插件）：
+在任意目录克隆本仓库后运行安装脚本，会自动把公开技能装入 `~/.gemini/config/skills/`（及 `~/.claude/skills/`），同时从配套私有仓库 `yinrong0793-svg/yin-ai-dotfiles` 拉取并恢复全套全局配置（含 `GEMINI.md`、`mcp_config.json`、`feishu.json`、`superdev-antigravity.json`、`config.json`、个人全局技能、`~/.zcode/skills/` 与 `superdev-antigravity` 插件）：
 
 ```powershell
 # Windows (PowerShell)
