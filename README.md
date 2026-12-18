@@ -102,14 +102,14 @@ AI 自动迭代直到完成目标，完整记录所有细节（含失败路径�
 
 ```powershell
 # Windows (PowerShell)
-git clone https://github.com/yinrong/yin-ai-skills.git
+git clone https://github.com/yinrong0793-svg/yin-ai-skills.git
 cd yin-ai-skills
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
 ```bash
 # macOS / Linux
-git clone https://github.com/yinrong/yin-ai-skills.git
+git clone https://github.com/yinrong0793-svg/yin-ai-skills.git
 cd yin-ai-skills
 bash ./install.sh
 ```
@@ -126,7 +126,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\backup-global-config.ps1
 
 ```bash
 cd your-project/.claude/skills/
-git clone https://github.com/yinrong/yin-ai-skills.git
+git clone https://github.com/yinrong0793-svg/yin-ai-skills.git
 ```
 
 ---
