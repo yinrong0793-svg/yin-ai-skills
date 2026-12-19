@@ -11,6 +11,7 @@ AI 辅助开发的 Skills 集合，专为 Claude Code 设计。
 | [**memory-sync**](./memory-sync/) | 跨主机记忆同步 | `/memory-sync init` |
 | [**vps-finder**](./vps-finder/) | 云服务器选购，实时对比价格 | `/vps-finder 月付 国内 独立IP` |
 | [**background-app-runner**](./background-app-runner/) | 无焦点后台应用调度（4 顺位隔离与持久化） | `/background-app-runner 后台运行目标应用` |
+| [**public-port-test**](./public-port-test/) | 公网 IP 查询（绕过代理）与高端口转发测试 | `/public-port-test` |
 
 ---
 
