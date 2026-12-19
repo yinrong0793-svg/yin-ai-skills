@@ -68,3 +68,21 @@ Get-Content "$env:USERPROFILE\.ddns\update.log" -Tail 10
 - 家庭 PPPoE 公网 IPv4 断线重拨后会变化，测试前务必重新运行 `get_public_ip.ps1`。
 - 若本地代理对国内 IP 配置了 `DIRECT` 分流，经代理访问自己的公网 IP 仍可能只是走了路由器 NAT 回流（Hairpin），而非真正从公网绕回。严格验收应使用手机流量或外部云主机请求 `http://<direct_public_ip>:<port>/`。
 - 暴露真实服务的测试完成后，及时关闭监听进程与临时防火墙规则。
+
+## 5. 免费 DDNS 选型实测结论（2026-12）
+
+- **首选 `ddnss.de`**：永久免费（5 个 Host 额度）、TTL 15 秒、无需 30 天续期、电信直连 HTTP 200、支持 TXT/ACME 校验，且注册页仅用被动防垃圾检测（**无验证码**）。`/upd.php` 接口限流为 20 秒内 ≤6 次、单域名 24 小时 ≤60 次变更，因此务必仅在 IP 变化时提交更新。
+- **已排除的坑位**（避免重复试错）：
+  - `pubyun.com`（公云 3322）：仅 **7 天体验版**（正式版 168 元/年起），且需滑块验证 + 手机号实名认证。
+  - `noip.com`：reCAPTCHA 且每 30 天需手工续期。
+  - `twodns.de`：已于 2024-12 停服；`spdyn.de`：不再对新免费用户开放。
+  - `desec.io`：`dedyn.io` 注册选项当前禁用且带图形验证码。
+  - `duckdns.org`、`dynv6.com`、`freemyip.com`、`myaddr.tools`、`now-dns.com`、`freedns.afraid.org`、`dynu.com`、`cloudns.net`、`changeip.com`、`ipv64.net`、`oray.com`、`ydns.io`：新注册或申领环节均触发 CAPTCHA / Turnstile / 人机校验。
+
+## 6. Windows PowerShell 5.1 与路由器常见踩坑
+
+- **`nslookup` 误报错**：`nslookup` 会把 `Non-authoritative answer:` 写到 stderr，在 `$ErrorActionPreference = 'Stop'` 下会被 PowerShell 5.1 误判为异常中断；调用前需切回 `'Continue'`。
+- **绕过系统代理**：脚本内查询公网 IP 或调用 DDNS API 时，必须显式设置 `$req.Proxy = [System.Net.GlobalProxySelection]::GetEmptyWebProxy()`。
+- **临时 Python HTTP 服务**：勿在 `Start-Process -ArgumentList` 中传多行 `python -c`（Windows 引号转义易失败），应先写入临时 `.py` 文件再启动，测完删除。
+- **小米路由器（`RA72` / ROM `1.0.140`）**：内置 DDNS 仅支持 `oray` / `3322` / `dyndns` / `no-ip`；配置范围转发前先做 `DHCP静态IP分配` 固定本机 IP，范围转发添加后即刻生效（`status: 1`，无独立「保存并生效」按钮），刷新页面确认持久化。
+- **公开仓库提交前脱敏自检**：向公开 `yin-ai-skills` 提交前，先用 `Select-String` 检查是否误入真实公网 IP、内网 IP、MAC、密码、邮箱或 DDNS Key。
