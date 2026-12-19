@@ -41,7 +41,29 @@ New-NetFirewallRule -DisplayName "_tmp_public_port_test_30123" -Direction Inboun
 Remove-NetFirewallRule -DisplayName "_tmp_public_port_test_30123"
 ```
 
-## 3. 外网可达性验证注意事项
+## 3. 免费 DDNS 自动更新（动态家宽 IP 必备）
+
+使用配套脚本 `scripts/update_ddns.ps1` 自动绕过本地代理检测直连公网 IP，仅在 IP 变化时调用 DDNS 接口（避免触发频率限制），支持配合 Windows 计划任务每 5 分钟静默运行。
+
+私有凭据保存在本机 `~/.ddns/ddnss.json`（**严禁提交到公开仓库**）：
+
+```json
+{
+  "provider": "ddnss.de",
+  "hostname": "<your-host>.ddnss.de",
+  "update_endpoint": "https://ip4.ddnss.de/upd.php",
+  "update_key": "<YOUR_UPDATE_KEY>"
+}
+```
+
+手动强制更新与日志查看：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "<skill-dir>/scripts/update_ddns.ps1" -Force
+Get-Content "$env:USERPROFILE\.ddns\update.log" -Tail 10
+```
+
+## 4. 外网可达性验证注意事项
 
 - 家庭 PPPoE 公网 IPv4 断线重拨后会变化，测试前务必重新运行 `get_public_ip.ps1`。
 - 若本地代理对国内 IP 配置了 `DIRECT` 分流，经代理访问自己的公网 IP 仍可能只是走了路由器 NAT 回流（Hairpin），而非真正从公网绕回。严格验收应使用手机流量或外部云主机请求 `http://<direct_public_ip>:<port>/`。
