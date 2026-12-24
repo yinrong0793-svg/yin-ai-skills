@@ -135,19 +135,52 @@ function Setup-AutoSyncTask {
     $taskName = 'yin-dotfiles-auto-sync'
     $scriptPath = Join-Path $ScriptDir 'sync-global-env.ps1'
     $argStr = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$scriptPath`" -Mode sync"
-    $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $argStr
-    $tLogon = New-ScheduledTaskTrigger -AtLogOn
-    $tRepeat = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(2) -RepetitionInterval (New-TimeSpan -Minutes $IntervalMinutes)
-    $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 5) -MultipleInstances IgnoreNew
-    Register-ScheduledTask -TaskName $taskName -Action $action -Trigger @($tLogon, $tRepeat) -Settings $settings -Description 'Continuous conflict-safe sync for yin-ai-dotfiles and AI global memory' -Force | Out-Null
 
-    # Create yin-sync.cmd shim in ~/.local/bin
+    # Always create yin-sync.cmd shim in ~/.local/bin first
     $shimDir = Join-Path $env:USERPROFILE '.local\bin'
     New-Item -ItemType Directory -Path $shimDir -Force | Out-Null
     $shimPath = Join-Path $shimDir 'yin-sync.cmd'
     $shimBody = "@echo off`r`npowershell -NoProfile -ExecutionPolicy Bypass -File `"$scriptPath`" %*`r`n"
     Write-Utf8Text -Path $shimPath -Text $shimBody
-    Write-LogLine "Registered scheduled task '$taskName' (every ${IntervalMinutes}m + AtLogOn) and shim '$shimPath'."
+
+    # Try full task (AtLogOn + repeating); fall back without AtLogOn (no UAC) + Startup folder launcher
+    $registered = $false
+    try {
+        $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $argStr
+        $tLogon = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
+        $tRepeat = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(2) -RepetitionInterval (New-TimeSpan -Minutes $IntervalMinutes)
+        $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 5) -MultipleInstances IgnoreNew
+        Register-ScheduledTask -TaskName $taskName -Action $action -Trigger @($tLogon, $tRepeat) -Settings $settings -Description 'Continuous conflict-safe sync for yin-ai-dotfiles and AI global memory' -Force -ErrorAction Stop | Out-Null
+        $registered = $true
+        Write-LogLine "Registered scheduled task '$taskName' (AtLogOn + every ${IntervalMinutes}m) and shim '$shimPath'."
+    } catch {
+        Write-LogLine "AtLogOn trigger denied (non-elevated); using non-admin repeating task + Startup launcher."
+    }
+
+    if (-not $registered) {
+        try {
+            $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $argStr
+            $tRepeat = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(2) -RepetitionInterval (New-TimeSpan -Minutes $IntervalMinutes)
+            $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 5) -MultipleInstances IgnoreNew
+            Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $tRepeat -Settings $settings -Description 'Continuous conflict-safe sync for yin-ai-dotfiles and AI global memory' -Force -ErrorAction Stop | Out-Null
+            $registered = $true
+            Write-LogLine "Registered non-admin scheduled task '$taskName' (every ${IntervalMinutes}m) and shim '$shimPath'."
+        } catch {
+            & schtasks.exe /Create /F /SC MINUTE /MO $IntervalMinutes /TN $taskName /TR "powershell.exe $argStr" | Out-Null
+            if ($LASTEXITCODE -eq 0) {
+                $registered = $true
+                Write-LogLine "Registered schtasks '$taskName' (every ${IntervalMinutes}m) and shim '$shimPath'."
+            }
+        }
+        $startupDir = [Environment]::GetFolderPath('Startup')
+        if ($startupDir -and (Test-Path $startupDir)) {
+            $startupLauncher = Join-Path $startupDir 'yin-dotfiles-sync.vbs'
+            $vbs = "CreateObject(`"WScript.Shell`").Run `"powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"`"$scriptPath`"`" -Mode sync`", 0, False`r`n"
+            Write-Utf8Text -Path $startupLauncher -Text $vbs
+            Write-LogLine "Created silent logon launcher '$startupLauncher'."
+        }
+    }
+    if (-not $registered) { throw "Failed to register scheduled task '$taskName'." }
 }
 
 function Backup-LiveConfigs {
