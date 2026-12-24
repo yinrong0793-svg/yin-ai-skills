@@ -102,10 +102,10 @@ AI 自动迭代直到完成目标，完整记录所有细节（含失败路径�
 在任意目录克隆本仓库后运行安装脚本，会自动把公开技能装入 `~/.gemini/config/skills/`（及 `~/.claude/skills/`），同时从配套私有仓库 `yinrong0793-svg/yin-ai-dotfiles` 拉取并恢复全套全局配置（含 `GEMINI.md`、`mcp_config.json`、`feishu.json`、`superdev-antigravity.json`、`config.json`、个人全局技能、`~/.zcode/skills/` 与 `superdev-antigravity` 插件）：
 
 ```powershell
-# Windows (PowerShell)
+# Windows (PowerShell) — 新机器一键装齐工具链 + 技能 + 私有全局配置 + AI 记忆 + 自动同步任务
 git clone https://github.com/yinrong0793-svg/yin-ai-skills.git
 cd yin-ai-skills
-powershell -ExecutionPolicy Bypass -File .\install.ps1
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -InstallTools -SetupAutoSync
 ```
 
 ```bash
@@ -117,7 +117,17 @@ bash ./install.sh
 
 > 仅在公共机器安装公开技能、不拉取私有全局配置时，可加 `-SkipDotfiles`（Windows）或 `--skip-dotfiles`（macOS/Linux）。
 
-**从本机反向备份全局配置到私有仓库**：
+**日常防冲突双向同步（全局配置 + VS Code/Git + AI 全局记忆）**：
+
+```powershell
+# 立即执行一次 3-way 语义合并双向同步（冲突不丢数据、绝不留下 <<<<<<< 标记）
+yin-sync
+# 或直接调用脚本：
+powershell -ExecutionPolicy Bypass -File .\scripts\sync-global-env.ps1 -Mode sync
+powershell -ExecutionPolicy Bypass -File .\scripts\sync-global-env.ps1 -Mode status
+```
+
+**仅导出本机快照到私有仓库**：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\backup-global-config.ps1

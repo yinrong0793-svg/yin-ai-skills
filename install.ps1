@@ -11,7 +11,10 @@ param(
     [string]$ZcodeSkillsDir = (Join-Path $env:USERPROFILE '.zcode\skills'),
     [switch]$SkipDotfiles,
     [switch]$SkipNpm,
-    [switch]$SkipPlugins
+    [switch]$SkipPlugins,
+    [switch]$InstallTools,
+    [switch]$SkipVsCode,
+    [switch]$SetupAutoSync
 )
 
 $ErrorActionPreference = 'Stop'
@@ -117,6 +120,15 @@ function Replace-PlaceholdersInValue {
 }
 
 $RepoRoot = $PSScriptRoot
+if ($InstallTools) {
+    $bootstrap = Join-Path $RepoRoot 'scripts\bootstrap-tools.ps1'
+    if (Test-Path $bootstrap) {
+        Write-Host "[tools] Running bootstrap-tools.ps1..."
+        & $bootstrap -SkipVsCode:$SkipVsCode
+        $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+        if ($userPath) { $env:Path = "$userPath;$env:Path" }
+    }
+}
 $GeminiSkillsDir = Join-Path $GeminiConfigDir 'skills'
 New-Item -ItemType Directory -Path $GeminiConfigDir -Force | Out-Null
 New-Item -ItemType Directory -Path $GeminiSkillsDir -Force | Out-Null
@@ -254,7 +266,28 @@ Ensure GitHub credentials/SSH access for your account are configured, or run wit
         }
         if ($portableMap.Contains('plugins') -and ($portableMap['plugins'] -is [System.Collections.IDictionary])) {
             foreach ($pk in $portableMap['plugins'].Keys) {
-                $targetMap['plugins'][$pk] = $portableMap['plugins'][$pk]
+                $incoming = $portableMap['plugins'][$pk]
+                if ($targetMap['plugins'].Contains($pk)) {
+                    $cur = $targetMap['plugins'][$pk]
+                    $curVer = if ($cur.Contains('installedFrom') -and $cur['installedFrom'].Contains('version')) { [string]$cur['installedFrom']['version'] } else { '' }
+                    $incVer = if ($incoming.Contains('installedFrom') -and $incoming['installedFrom'].Contains('version')) { [string]$incoming['installedFrom']['version'] } else { '' }
+                    if ($curVer -and $incVer) {
+                        $mc = [regex]::Match($curVer, '^v?(\d+)\.(\d+)\.(\d+)')
+                        $mi = [regex]::Match($incVer, '^v?(\d+)\.(\d+)\.(\d+)')
+                        if ($mc.Success -and $mi.Success) {
+                            $isNewer = $false
+                            for ($vi = 1; $vi -le 3; $vi++) {
+                                if ([int]$mc.Groups[$vi].Value -gt [int]$mi.Groups[$vi].Value) { $isNewer = $true; break }
+                                if ([int]$mc.Groups[$vi].Value -lt [int]$mi.Groups[$vi].Value) { break }
+                            }
+                            if ($isNewer) { continue }
+                        }
+                    }
+                    if ($cur.Contains('installProvenance') -and -not $incoming.Contains('installProvenance')) {
+                        $incoming['installProvenance'] = $cur['installProvenance']
+                    }
+                }
+                $targetMap['plugins'][$pk] = $incoming
             }
         }
         if (-not $targetMap.Contains('userSettings') -or -not ($targetMap['userSettings'] -is [System.Collections.IDictionary])) {
@@ -285,6 +318,58 @@ Ensure GitHub credentials/SSH access for your account are configured, or run wit
         New-Item -ItemType Directory -Path $ZcodeSkillsDir -Force | Out-Null
         Get-ChildItem -Path $zcodeSrc -Directory | ForEach-Object {
             Copy-TreeClean -Source $_.FullName -Destination (Join-Path $ZcodeSkillsDir $_.Name)
+        }
+    }
+
+    # 3e-2. Restore shared AI global memory
+    $memSharedSrc = Join-Path $DotfilesDir 'ai-memory\shared'
+    if (Test-Path $memSharedSrc) {
+        Copy-TreeClean -Source $memSharedSrc -Destination (Join-Path $GeminiConfigDir 'memory')
+        if (Test-Path (Split-Path $ClaudeSkillsDir -Parent)) {
+            Copy-TreeClean -Source $memSharedSrc -Destination (Join-Path (Split-Path $ClaudeSkillsDir -Parent) 'global-memory')
+        }
+        Write-Host "[memory] Restored shared AI global memory."
+    }
+
+    # 3e-3. Restore portable Git settings & VS Code settings/extensions
+    $gitPort = Join-Path $DotfilesDir 'dev-env\gitconfig.portable'
+    if ((Test-Path $gitPort) -and (Get-Command git -ErrorAction SilentlyContinue)) {
+        Get-Content -Encoding UTF8 $gitPort | ForEach-Object {
+            $ln = $_.Trim()
+            if (-not $ln -or $ln.StartsWith('#') -or -not $ln.Contains('=')) { return }
+            $i = $ln.IndexOf('=')
+            git config --global $ln.Substring(0, $i).Trim() $ln.Substring($i + 1).Trim()
+        }
+        Write-Host "[git] Applied portable gitconfig."
+    }
+    if (-not $SkipVsCode) {
+        $vsSrc = Join-Path $DotfilesDir 'dev-env\vscode'
+        if (Test-Path $vsSrc) {
+            $vsDst = Join-Path $env:APPDATA 'Code\User'
+            New-Item -ItemType Directory -Path $vsDst -Force | Out-Null
+            foreach ($f in @('settings.json', 'keybindings.json')) {
+                $sf = Join-Path $vsSrc $f
+                if (Test-Path $sf) { Copy-Item -Path $sf -Destination (Join-Path $vsDst $f) -Force }
+            }
+            $extFile = Join-Path $vsSrc 'extensions.txt'
+            $codeCmd = Get-Command code -ErrorAction SilentlyContinue
+            if ($codeCmd -and (Test-Path $extFile)) {
+                $installed = @(& $codeCmd.Source --list-extensions 2>$null | ForEach-Object { $_.Trim().ToLower() })
+                Get-Content -Encoding UTF8 $extFile | ForEach-Object {
+                    $ext = $_.Trim()
+                    if ($ext -and ($installed -notcontains $ext.ToLower())) {
+                        Write-Host "[vscode] Installing extension: $ext"
+                        & $codeCmd.Source --install-extension $ext --force | Out-Null
+                    }
+                }
+            }
+        }
+    }
+
+    if ($SetupAutoSync) {
+        $syncScript = Join-Path $RepoRoot 'scripts\sync-global-env.ps1'
+        if (Test-Path $syncScript) {
+            & $syncScript -Mode setup-task -DotfilesDir $DotfilesDir -GeminiConfigDir $GeminiConfigDir
         }
     }
 

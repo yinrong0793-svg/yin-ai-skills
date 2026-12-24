@@ -176,7 +176,21 @@ if portable_path.exists():
     target = json.loads(target_path.read_text(encoding="utf-8")) if target_path.exists() else {}
     target.setdefault("plugins", {})
     if isinstance(portable.get("plugins"), dict):
-        target["plugins"].update(portable["plugins"])
+        import re as _re
+        def _sv(v):
+            m = _re.match(r"^v?(\d+)\.(\d+)\.(\d+)", str(v or ""))
+            return tuple(int(x) for x in m.groups()) if m else None
+        for pk, inc in portable["plugins"].items():
+            cur = target["plugins"].get(pk)
+            if isinstance(cur, dict) and isinstance(inc, dict):
+                cv = _sv((cur.get("installedFrom") or {}).get("version"))
+                iv = _sv((inc.get("installedFrom") or {}).get("version"))
+                if cv and iv and cv > iv:
+                    continue
+                if "installProvenance" in cur and "installProvenance" not in inc:
+                    inc = dict(inc)
+                    inc["installProvenance"] = cur["installProvenance"]
+            target["plugins"][pk] = inc
     target.setdefault("userSettings", {})
     machine_only = {"remoteControlHostname", "globalPermissionGrants"}
     if isinstance(portable.get("userSettings"), dict):
@@ -202,6 +216,14 @@ PY
       [[ -d "${d}" ]] || continue
       copy_tree_clean "${d}" "${ZCODE_SKILLS_DIR}/$(basename "${d}")"
     done
+  fi
+
+  if [[ -d "${DOTFILES_DIR}/ai-memory/shared" ]]; then
+    copy_tree_clean "${DOTFILES_DIR}/ai-memory/shared" "${GEMINI_CONFIG_DIR}/memory"
+    if [[ -d "$(dirname "${CLAUDE_SKILLS_DIR}")" ]]; then
+      copy_tree_clean "${DOTFILES_DIR}/ai-memory/shared" "$(dirname "${CLAUDE_SKILLS_DIR}")/global-memory"
+    fi
+    echo "[memory] Restored shared AI global memory."
   fi
 
   if [[ ${SKIP_PLUGINS} -eq 0 && -f "${SRC_GEMINI}/plugins/manifest.json" ]]; then

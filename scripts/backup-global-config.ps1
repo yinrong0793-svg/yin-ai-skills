@@ -158,5 +158,20 @@ if (Test-Path $ZcodeSkillsDir) {
     Copy-TreeClean -Source $ZcodeSkillsDir -Destination (Join-Path $DotfilesDir 'zcode-skills')
 }
 
-Write-Host "[backup-sync] Updated $DotfilesDir. Current git status:"
+# 8. Shared AI global memory & portable dev-env (delegates to sync-global-env.ps1 for full conflict-safe sync)
+$liveMem = Join-Path $GeminiConfigDir 'memory'
+if (Test-Path $liveMem) {
+    Copy-TreeClean -Source $liveMem -Destination (Join-Path $DotfilesDir 'ai-memory\shared')
+}
+$vsUser = Join-Path $env:APPDATA 'Code\User'
+$dstVs = Join-Path $DotfilesDir 'dev-env\vscode'
+if (Test-Path $vsUser) {
+    New-Item -ItemType Directory -Path $dstVs -Force | Out-Null
+    foreach ($f in @('settings.json', 'keybindings.json')) {
+        $sf = Join-Path $vsUser $f
+        if (Test-Path $sf) { Copy-Item -Path $sf -Destination (Join-Path $dstVs $f) -Force }
+    }
+}
+
+Write-Host "[backup-sync] Updated $DotfilesDir. For conflict-safe bidirectional sync, run scripts\sync-global-env.ps1 -Mode sync. Current git status:"
 git -C $DotfilesDir status --short
