@@ -34,7 +34,7 @@ function Write-LogLine {
     try {
         $existing = if (Test-Path $LogFile) { @(Get-Content -Encoding UTF8 $LogFile -Tail 499) } else { @() }
         $existing += $line
-        [System.IO.File]::WriteAllText($LogFile, ($existing -join "`n") + "`n", $Utf8NoBom)
+        [System.IO.File]::WriteAllText($LogFile, ($existing -join "`r`n") + "`r`n", $Utf8NoBom)
     } catch {}
 }
 
@@ -349,14 +349,39 @@ function Export-LiveToDotfiles {
             } catch {}
         }
     }
-    $hostProfile = [ordered]@{
+    $profilePath = Join-Path $dstMemHost 'machine-profile.json'
+    $profileCore = [ordered]@{
         hostname      = $HostTag
         os            = [System.Environment]::OSVersion.VersionString
         userprofile   = $env:USERPROFILE
-        last_sync     = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
         tool_versions = $toolVersions
     }
-    Write-Utf8Text -Path (Join-Path $dstMemHost 'machine-profile.json') -Text (($hostProfile | ConvertTo-Json -Depth 8) + "`n")
+    $newCoreJson = ($profileCore | ConvertTo-Json -Depth 8 -Compress)
+    $shouldWriteProfile = $true
+    if (Test-Path $profilePath) {
+        try {
+            $oldObj = (Read-Utf8Text $profilePath) | ConvertFrom-Json
+            $oldCore = [ordered]@{
+                hostname      = $oldObj.hostname
+                os            = $oldObj.os
+                userprofile   = $oldObj.userprofile
+                tool_versions = $oldObj.tool_versions
+            }
+            if (($oldCore | ConvertTo-Json -Depth 8 -Compress) -eq $newCoreJson) {
+                $shouldWriteProfile = $false
+            }
+        } catch {}
+    }
+    if ($shouldWriteProfile) {
+        $hostProfile = [ordered]@{
+            hostname      = $HostTag
+            os            = [System.Environment]::OSVersion.VersionString
+            userprofile   = $env:USERPROFILE
+            last_sync     = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+            tool_versions = $toolVersions
+        }
+        Write-Utf8Text -Path $profilePath -Text (($hostProfile | ConvertTo-Json -Depth 8) + "`n")
+    }
     $hostNotes = Join-Path $dstMemHost 'local-notes.md'
     if (-not (Test-Path $hostNotes)) {
         Write-Utf8Text -Path $hostNotes -Text "# $HostTag 本机环境备注`n`n- 仅记录此主机特有的路径、代理或硬件信息（不跨机覆盖）。`n"
@@ -536,8 +561,8 @@ if ($Mode -eq 'status') {
     exit 0
 }
 
-# Lockfile guard (stale > 15 min)
-$lockFile = Join-Path $DotfilesDir '.sync.lock'
+# Lockfile guard (stored OUTSIDE git working tree so it never gets committed)
+$lockFile = Join-Path $env:USERPROFILE '.yin-ai-dotfiles-sync.lock'
 if (Test-Path $lockFile) {
     $age = (Get-Date) - (Get-Item $lockFile).LastWriteTime
     if ($age.TotalMinutes -lt 15) {
