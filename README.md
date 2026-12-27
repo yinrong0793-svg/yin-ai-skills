@@ -8,7 +8,7 @@ AI 辅助开发的 Skills 集合，专为 Claude Code 设计。
 |-------|------|----------|
 | [**recursive-research**](./recursive-research/) | 自动化深度调研 | `/recursive-research "主题"` |
 | [**code-iteration**](./code-iteration/) | 代码持续迭代实验 | `/code-iteration "实验名" "目标"` |
-| [**memory-sync**](./memory-sync/) | 跨主机记忆同步 | `/memory-sync init` |
+| ~~**memory-sync**~~ | **[已弃用]** 统一迁移至 `personal-ai-hub/mem-sys` | `mem-sys sync` / `mem-sys cloud-backup` |
 | [**vps-finder**](./vps-finder/) | 云服务器选购，实时对比价格 | `/vps-finder 月付 国内 独立IP` |
 | [**background-app-runner**](./background-app-runner/) | 无焦点后台应用调度（4 顺位隔离与持久化） | `/background-app-runner 后台运行目标应用` |
 | [**public-port-test**](./public-port-test/) | 公网 IP 查询（绕过代理）与高端口转发测试 | `/public-port-test` |
@@ -45,7 +45,9 @@ AI 自动迭代直到完成目标，完整记录所有细节（含失败路径�
 
 ---
 
-### 3. memory-sync（跨主机记忆同步）
+### 3. memory-sync（跨主机记忆同步 · 已弃用）
+
+> **已弃用**：统一迁移至 `personal-ai-hub/mem-sys`（五层 AGI 记忆系统：`mem-sys sync --all`、`mem-sys cloud-backup`、`mem-sys broadcast`）。默认安装脚本不再安装此旧技能。
 
 自动同步和融合多台机器的 Claude Code 记忆，加密存储到 GitHub。
 

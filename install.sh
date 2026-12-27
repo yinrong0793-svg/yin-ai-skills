@@ -75,6 +75,10 @@ for d in "${SCRIPT_DIR}"/*; do
   [[ -d "${d}" ]] || continue
   if [[ -f "${d}/SKILL.md" || -f "${d}/skill.md" ]]; then
     name="$(basename "${d}")"
+    if [[ "${name}" == "memory-sync" ]]; then
+      echo "[skills] Skipping deprecated skill: ${name} (replaced by personal-ai-hub/mem-sys)"
+      continue
+    fi
     copy_tree_clean "${d}" "${GEMINI_SKILLS_DIR}/${name}"
     if [[ ${install_claude} -eq 1 ]]; then
       copy_tree_clean "${d}" "${CLAUDE_SKILLS_DIR}/${name}"

@@ -2,6 +2,7 @@
 # memory-sync skill for Claude Code
 
 SKILL_NAME="memory-sync"
+echo "[DEPRECATED] memory-sync is deprecated and replaced by personal-ai-hub/mem-sys (mem-sys sync / mem-sys cloud-backup)." >&2
 SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LIB_DIR="$SKILL_DIR/lib"
 

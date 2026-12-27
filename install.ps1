@@ -145,9 +145,10 @@ if ($existingTop.Count -gt 0) {
     Write-Host "[backup] Saved existing configs to $backupDir"
 }
 
-# 2. Install public skills from yin-ai-skills
+# 2. Install public skills from yin-ai-skills (skip deprecated memory-sync unified into personal-ai-hub/mem-sys)
+$deprecatedSkills = @('memory-sync')
 $publicSkills = Get-ChildItem -Path $RepoRoot -Directory | Where-Object {
-    (Test-Path (Join-Path $_.FullName 'SKILL.md')) -or (Test-Path (Join-Path $_.FullName 'skill.md'))
+    ($deprecatedSkills -notcontains $_.Name) -and ((Test-Path (Join-Path $_.FullName 'SKILL.md')) -or (Test-Path (Join-Path $_.FullName 'skill.md')))
 }
 $installClaudeSkills = (Test-Path $ClaudeSkillsDir) -or (Test-Path (Split-Path $ClaudeSkillsDir -Parent))
 if ($installClaudeSkills -and -not (Test-Path $ClaudeSkillsDir)) {

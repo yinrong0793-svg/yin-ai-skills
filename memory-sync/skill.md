@@ -6,7 +6,12 @@ author: yin
 tags: [memory, sync, encryption, multi-host]
 ---
 
-# Memory Sync - 跨主机全局记忆同步
+> **[DEPRECATED]** 本技能已弃用，记忆存储、检索、跨会话广播与加密云端备份已统一迁移至 `personal-ai-hub/mem-sys`：
+> - 全源同步：`node D:\devs\dev26\personal-ai-hub\mem-sys\bin\mem-sys.mjs sync --all`
+> - 加密云备份：`node D:\devs\dev26\personal-ai-hub\mem-sys\bin\mem-sys.mjs cloud-backup`
+> - 仓库：`https://github.com/yinrong/personal-ai-hub`
+
+# Memory Sync - 跨主机全局记忆同步（已弃用）
 
 自动同步和融合多台机器上的 Claude Code 全局记忆，支持加密存储到 GitHub。
 
