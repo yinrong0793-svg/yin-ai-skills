@@ -12,8 +12,9 @@ Checks:
   6. Main blocks (<p>, <li>, <tbody><tr> inside <main>): at least one [data-ev],
      C-only blocks mention 待核实/底稿口径, D-cited blocks mention 参考/推论,
      TR-/ST- row IDs mention 拟定.
-  7. Popups (article.pop) contain ①②③; Glossary cards (article.term-card) contain
-     ①②③, valid visible 5-class data-owner badge, and are referenced inline by .term.
+  7. Popups (article.pop) and Glossary cards (article.term-card) contain ①②③ (or ①②③④⑤
+     with <code>/<pre> anchor when --layers 5, default 5); Glossary cards have valid visible
+     5-class data-owner badge and are referenced inline by .term.
   8. Optional --required-terms, --required (strings), and --forbidden (strings).
 """
 from __future__ import annotations
@@ -64,6 +65,7 @@ class DesignHTMLParser(HTMLParser):
         self.in_main = 0
         self.in_thead = 0
         self.in_tbody = 0
+        self.art_has_code: dict[str, bool] = {}
 
     def handle_starttag(self, tag, attrs):
         ad = dict(attrs)
@@ -101,6 +103,11 @@ class DesignHTMLParser(HTMLParser):
                 anc["evs"].append(ev_ref)
         if ad.get("data-pop"):
             self.pop_refs.append(ad["data-pop"])
+        if tag in ("code", "pre"):
+            for anc in reversed(self.stack):
+                if anc["tag"] == "article" and anc["attrs"].get("id"):
+                    self.art_has_code[anc["attrs"]["id"]] = True
+                    break
         if tag == "table" and self.main_sections:
             for anc in self.stack:
                 sec_id = anc["attrs"].get("id") or ""
@@ -250,6 +257,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=300.0,
         help="Maximum allowed HTML file size in KB (default: 300)",
     )
+    ap.add_argument(
+        "--layers",
+        type=int,
+        choices=(3, 5),
+        default=5,
+        help="Required drill-down layers for popups/glossary cards (default: 5)",
+    )
     return ap.parse_args(argv)
 
 
@@ -348,15 +362,18 @@ def main(argv: list[str] | None = None) -> int:
             errors.append(f"{blk['id']} row missing 拟定: {txt[:60]}")
 
     # 6. Popups
+    req_marks = ("①", "②", "③", "④", "⑤") if args.layers == 5 else ("①", "②", "③")
     pop_articles = {k: v for k, v in p.articles.items() if "pop" in v["cls"]}
     for pid in sorted(set(p.pop_refs)):
         if pid not in pop_articles:
             errors.append(f"data-pop missing article: {pid}")
             continue
         txt = "".join(pop_articles[pid]["text"])
-        for mark in ("①", "②", "③"):
+        for mark in req_marks:
             if mark not in txt:
                 errors.append(f"Popup {pid} missing {mark}")
+        if args.layers == 5 and not p.art_has_code.get(pid):
+            errors.append(f"Popup {pid} layer ④ missing <code>/<pre> code anchor")
 
     # 6b. Glossary / term-card gates
     term_articles = {k: v for k, v in p.articles.items() if "term-card" in v["cls"]}
@@ -366,9 +383,11 @@ def main(argv: list[str] | None = None) -> int:
             errors.append(f"Inline .term references missing glossary card: {tid}")
     for tid, node in sorted(term_articles.items()):
         txt = "".join(node["text"])
-        for mark in ("①", "②", "③"):
+        for mark in req_marks:
             if mark not in txt:
                 errors.append(f"Glossary card {tid} missing layer {mark}")
+        if args.layers == 5 and not p.art_has_code.get(tid):
+            errors.append(f"Glossary card {tid} layer ④ missing <code>/<pre> code anchor")
         owner = node["attrs"].get("data-owner") or ""
         if owner not in VALID_OWNERS:
             errors.append(f"Glossary card {tid} invalid/missing data-owner: {owner!r}")
