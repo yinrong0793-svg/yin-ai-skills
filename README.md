@@ -12,6 +12,7 @@ AI 辅助开发的 Skills 集合，专为 Claude Code 设计。
 | [**vps-finder**](./vps-finder/) | 云服务器选购，实时对比价格 | `/vps-finder 月付 国内 独立IP` |
 | [**background-app-runner**](./background-app-runner/) | 无焦点后台应用调度（4 顺位隔离与持久化） | `/background-app-runner 后台运行目标应用` |
 | [**public-port-test**](./public-port-test/) | 公网 IP 查询（绕过代理）与高端口转发测试 | `/public-port-test` |
+| [**tech-design-html-spec**](./tech-design-html-spec/) | 技术设计与演播级交互 HTML 通用规范（含校验门禁与本地编辑保存服务） | `/tech-design-html-spec` |
 
 ---
 
@@ -155,6 +156,7 @@ git clone https://github.com/yinrong0793-svg/yin-ai-skills.git
 | 多机器共享经验 | `memory-sync` |
 | 买云服务器、对比 VPS 价格 | `vps-finder` |
 | 后台运行应用且不抢占用户桌面焦点 | `background-app-runner` |
+| 编写技术详细设计并交付单文件演播级交互 HTML | `tech-design-html-spec` |
 
 ### 组合使用
 
