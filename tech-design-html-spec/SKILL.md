@@ -4,11 +4,12 @@ description: >-
   Standard specification for writing evidence-backed technical design and
   architecture detail-design documents and delivering them as single-file,
   presentation-grade interactive HTML. Covers standard chapter skeleton,
-  A/B/C/D evidence grading and de-noising rules, 5-class concept ownership
-  glossary, diagram-first HTML interaction standards, local edit/save server,
-  and automated verification gate. Activate whenever designing technical
-  architecture, writing detail-design docs, preparing leadership/review
-  briefings, or generating editable/presentation HTML reports.
+  A/B/C/D evidence grading and de-noising rules, PRD-aligned evaluation cases,
+  5-layer cognition-to-code drill-down, 5-class concept ownership glossary,
+  vector SVG diagram standards, local edit/save server, and automated
+  verification gate. Activate whenever designing technical architecture, writing
+  detail-design docs, preparing leadership/review briefings, or generating
+  editable/presentation HTML reports.
 ---
 
 # 技术设计与演播级 HTML 通用规范
@@ -21,11 +22,11 @@ description: >-
 |---|---|---|
 | **首屏结论 + 可选 `D0` 一句话答** | 顶层核心结论，若有评审提纲问题则置顶 `D0` 卡片，每题严格缩减为 1 句话回答并链接下文锚点。 | 读者 10 秒看懂结论与分工，避免长文铺垫。 |
 | **`X.1` 总架构（左右/过渡态结构）** | 展示目标架构全貌，明确流量必经我方控制面（灰度切流）；任何外部临时回流或过渡组件必须显式标注**临时态与下线条件**。 | 先定终态，再画过渡；过渡组件禁混淆为永久依赖。 |
-| **`X.2` 核心业务场景** | 使用**固定多节点骨架图**承载所有场景（切换标签时图节点坐标保持 `0px` 位移）。节点以灰签标 `通用默认`（降透明），以绿框标 `★ 本场景定制`。 | 避免「不同激活节点」等歧义措辞；所有层都经过，只高亮定制点。 |
+| **`X.2` 核心业务场景** | 使用**固定多节点骨架图**承载所有场景（切换标签时图节点坐标保持 `0px` 位移）。节点以灰签标 `通用默认`（清晰浅灰底 `opacity: 1`，禁降透明发灰），以绿框标 `★ 本场景定制`。 | 避免「不同激活节点」等歧义措辞；所有层都经过，只高亮定制点。 |
 | **`X.3` 分层配置模型** | 用四层配置矩阵（如：全局默认 → 业务线 → 场景 → 查询参数）说明如何**零代码扩展**新业务，并消解看似冲突的时效/阈值口径。 | 先分作用域，再判是否冲突；禁把差异配置误报为矛盾。 |
 | **`X.4` 核心架构优势** | ≤5 根支柱，每根固定采用「旧方案痛点 ▼ 新方案解法」对比结构，直击排期、血缘、可控性、扩展性与成本。 | 只留最有说服力的论据，前 1–2 点必须能独立说服决策者。 |
 | **`X.5` / `X.6` 关键选型 ADR** | 每项关键选型（如检索策略、存储引擎）均配选型对比图 + 架构决策记录（ADR），显式包含：**量化切换门控（标「拟定」）**、**主库不换只换投影/旁路索引**、以及未建设能力标 **「按评测再引入（未建）」**。 | 禁过度设计与空中楼阁；写清「现在不用什么」和「何时重启」。 |
-| **`X.7` 评测与验收设计** | 拒绝只汇报「评测集空白」，必须输出可执行的建立方案：**三源建集**（线上抽样/业务构造/边界反例）+ **Schema 扩展字段** + **必测题型模板** + **双轨回放对比** + **硬判/机评/人工盲评三层打分** + **S1→S3 三步落地计划**。**硬红线：评测用例示例与负例必须 100% 摘自最新一手业务 PRD 原文（禁凭空编造示例对话）。** | 面向验收与施工，含真实样例结构与目标阈值（拟定）。 |
+| **`X.7` 评测与验收设计** | 拒绝只汇报「评测集空白」，必须输出可执行的建立方案：**三源建集**（线上抽样/业务构造/边界反例）+ **Schema 扩展字段** + **必测题型模板** + **双轨回放对比** + **硬判/机评/人工盲评三层打分** + **S1→S3 三步落地计划**。**硬红线：执行「评测集 4 步 PRD 强制对齐法」**——① 逐条核查既有旧表与最新 PRD 的分类/阈值/字段差异；② 正负例对话 100% 摘自最新一手业务 PRD 原文（禁凭空编造示例）；③ 偏差全量登记 `NX-*` 并在附录设「与最新 PRD 偏差及 S1 修正动作」列；④ 每条新增原文配逐字 `EV-*` 证据卡。 | 面向验收与施工，含真实样例结构与目标阈值（拟定）。 |
 | **附录区（默认折叠）** | 收纳全部明细表、接口参数表、依据溯源清单、降权/排除清单与历史变更记录；默认 `<details>` 折叠，不抢主画布注意力。 | 主画布只讲图与决策，明细全部下沉附录。 |
 
 ## 1.5 架构提取防漏五维清单（5-Lens Extraction Checklist）
@@ -86,6 +87,10 @@ description: >-
 - **泳道与边界**：使用 C4 域级泳道条分组模块归属（如接入域 / 核心域 / 在线与端侧域），每张节点卡片标明角色极简 `<svg>` 线条图标（通过 `<symbol>` + `<use>` 复用）与等宽模块芯片 `.code-chip`。
 - **矢量 SVG 连线（禁裸字符箭头）**：**严禁使用 `→` / `▼` / `⇢` 等裸文本字符充当架构连线**；统一使用带等宽协议标签的 `<svg>` 箭头，条件升级用**正交折线分叉器**，一分多扩展用**正交扇出支架**，评测/迭代闭环必须画出**虚线回流弧线**。
 - **色彩克制（静音默认，异常高亮）**：禁止给常规节点铺满高饱和浅绿/浅紫/浅红底色；统一使用白底 + `1px` 细边框 + 微阴影 + 顶部/左侧 `3px` 语义色细条，仅「本场景定制 / 当前选中 / 风险拦截」启用突出边框与微光阴影。
+- **实机高频 CSS/交互防坑（3 条）**：
+  1. `flex-direction: column` 卡片内的 `.rev` 徽章与 `.code-chip` 芯片必须设置 `align-self: flex-start`，防止默认 `stretch` 拉满整行。
+  2. 5 层弹窗色带 CSS 须使用 `.pop .psec.l1..l5, .term-card .psec.l1..l5` 同级高权重选择器，防止被旧规则 `.pop .psec.l2` 覆盖配色。
+  3. 节点卡片标题避免整行塞满 `.term` 链接，须留出空白点击热区，防止用户想打开节点弹窗却误触词典卡。
 
 | 维度 | 硬性要求 |
 |---|---|
@@ -119,7 +124,9 @@ description: >-
      --extra-file docs/decisions.md \
      --main-sections S1,S2,S3,S4,S5,S6 \
      --strict-no-main-tables \
-     --layers 5
+     --strict-svg-arrows \
+     --layers 5 \
+     --require-code-anchor
    ```
 
 2. **本地编辑服务（`scripts/edit_server.py`）**

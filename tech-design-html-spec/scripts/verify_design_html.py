@@ -66,6 +66,8 @@ class DesignHTMLParser(HTMLParser):
         self.in_thead = 0
         self.in_tbody = 0
         self.art_has_code: dict[str, bool] = {}
+        self.svg_in_main_secs: int = 0
+        self.raw_parr_in_main_secs: int = 0
 
     def handle_starttag(self, tag, attrs):
         ad = dict(attrs)
@@ -107,6 +109,18 @@ class DesignHTMLParser(HTMLParser):
             for anc in reversed(self.stack):
                 if anc["tag"] == "article" and anc["attrs"].get("id"):
                     self.art_has_code[anc["attrs"]["id"]] = True
+                    break
+        if tag == "svg" and self.main_sections:
+            for anc in self.stack:
+                sec_id = anc["attrs"].get("id") or ""
+                if anc["tag"] == "section" and sec_id in self.main_sections:
+                    self.svg_in_main_secs += 1
+                    break
+        if tag == "div" and "parr" in cls and self.main_sections:
+            for anc in self.stack:
+                sec_id = anc["attrs"].get("id") or ""
+                if anc["tag"] == "section" and sec_id in self.main_sections:
+                    self.raw_parr_in_main_secs += 1
                     break
         if tag == "table" and self.main_sections:
             for anc in self.stack:
@@ -267,7 +281,18 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument(
         "--require-code-anchor",
         action="store_true",
-        help="Require every popup to include high-level abstraction marker (高层抽象/本质/核心) and 代码落位/契约与配置 block",
+        help="Require every popup and term-card to include high-level abstraction marker (高层抽象/本质/核心) and code anchor marker (代码落点/代码落位/契约与配置)",
+    )
+    ap.add_argument(
+        "--strict-svg-arrows",
+        action="store_true",
+        help="Require vector <svg> visuals inside --main-sections and forbid raw text .parr arrow divs",
+    )
+    ap.add_argument(
+        "--min-main-svgs",
+        type=int,
+        default=0,
+        help="Minimum inline <svg> count inside --main-sections when --strict-svg-arrows is set (default: len(--main-sections) or 1)",
     )
     return ap.parse_args(argv)
 
@@ -285,7 +310,7 @@ def main(argv: list[str] | None = None) -> int:
     req_terms = split_csv_args(args.required_terms)
 
     raw = target.read_text(encoding="utf-8")
-    p = DesignHTMLParser(main_secs if args.strict_no_main_tables else set())
+    p = DesignHTMLParser(main_secs if (args.strict_no_main_tables or args.strict_svg_arrows) else set())
     p.feed(raw)
 
     # 1. External resources, unique IDs, anchors
@@ -305,6 +330,18 @@ def main(argv: list[str] | None = None) -> int:
         for sec in p.tables_in_main_secs:
             errors.append(
                 f"Table forbidden inside main visual section #{sec} (move to appendix)"
+            )
+
+    # 2b. Vector SVG diagram gate
+    if args.strict_svg_arrows:
+        min_svgs = args.min_main_svgs or max(len(main_secs), 1)
+        if p.svg_in_main_secs < min_svgs:
+            errors.append(
+                f"Expected >= {min_svgs} inline <svg> visuals in main sections, found {p.svg_in_main_secs}"
+            )
+        if p.raw_parr_in_main_secs > 0:
+            errors.append(
+                f"Forbidden raw text .parr arrow divs in main sections: {p.raw_parr_in_main_secs}"
             )
 
     # 3. Speaker scripts & cue gates
@@ -382,8 +419,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.require_code_anchor:
             if not any(m in txt for m in ("高层抽象", "本质", "核心")):
                 errors.append(f"Popup {pid} missing high-level abstraction marker (高层抽象/本质/核心)")
-            if not any(m in txt for m in ("代码落位", "契约与配置")):
-                errors.append(f"Popup {pid} missing code anchor marker (代码落位/契约与配置)")
+            if not any(m in txt for m in ("代码落点", "代码落位", "契约与配置")):
+                errors.append(f"Popup {pid} missing code anchor marker (代码落点/代码落位/契约与配置)")
 
     # 6b. Glossary / term-card gates
     term_articles = {k: v for k, v in p.articles.items() if "term-card" in v["cls"]}
@@ -398,6 +435,11 @@ def main(argv: list[str] | None = None) -> int:
                 errors.append(f"Glossary card {tid} missing layer {mark}")
         if args.layers == 5 and not p.art_has_code.get(tid):
             errors.append(f"Glossary card {tid} layer ④ missing <code>/<pre> code anchor")
+        if args.require_code_anchor:
+            if not any(m in txt for m in ("高层抽象", "本质", "核心")):
+                errors.append(f"Glossary card {tid} missing high-level abstraction marker (高层抽象/本质/核心)")
+            if not any(m in txt for m in ("代码落点", "代码落位", "契约与配置")):
+                errors.append(f"Glossary card {tid} missing code anchor marker (代码落点/代码落位/契约与配置)")
         owner = node["attrs"].get("data-owner") or ""
         if owner not in VALID_OWNERS:
             errors.append(f"Glossary card {tid} invalid/missing data-owner: {owner!r}")
@@ -425,7 +467,8 @@ def main(argv: list[str] | None = None) -> int:
     print(
         f"IDs: {len(p.ids)} (unique: {len(seen)}) | EVs: {len(ev_articles)} | "
         f"Terms: {len(term_articles)} ({len(p.term_refs)} inline refs) | "
-        f"Cues: {len(p.cue_focus)} | Tables in main sections: {len(p.tables_in_main_secs)} | "
+        f"Cues: {len(p.cue_focus)} | SVGs in main: {p.svg_in_main_secs} | raw .parr: {p.raw_parr_in_main_secs} | "
+        f"Tables in main sections: {len(p.tables_in_main_secs)} | "
         f"Popups: {len(set(p.pop_refs))}"
     )
     if size_kb > args.max_kb:
