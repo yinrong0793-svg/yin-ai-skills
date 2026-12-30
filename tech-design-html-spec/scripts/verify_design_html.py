@@ -264,6 +264,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=5,
         help="Required drill-down layers for popups/glossary cards (default: 5)",
     )
+    ap.add_argument(
+        "--require-code-anchor",
+        action="store_true",
+        help="Require every popup to include high-level abstraction marker (高层抽象/本质/核心) and 代码落位/契约与配置 block",
+    )
     return ap.parse_args(argv)
 
 
@@ -374,6 +379,11 @@ def main(argv: list[str] | None = None) -> int:
                 errors.append(f"Popup {pid} missing {mark}")
         if args.layers == 5 and not p.art_has_code.get(pid):
             errors.append(f"Popup {pid} layer ④ missing <code>/<pre> code anchor")
+        if args.require_code_anchor:
+            if not any(m in txt for m in ("高层抽象", "本质", "核心")):
+                errors.append(f"Popup {pid} missing high-level abstraction marker (高层抽象/本质/核心)")
+            if not any(m in txt for m in ("代码落位", "契约与配置")):
+                errors.append(f"Popup {pid} missing code anchor marker (代码落位/契约与配置)")
 
     # 6b. Glossary / term-card gates
     term_articles = {k: v for k, v in p.articles.items() if "term-card" in v["cls"]}
