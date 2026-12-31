@@ -421,6 +421,11 @@ def main(argv: list[str] | None = None) -> int:
                 errors.append(f"Popup {pid} missing high-level abstraction marker (高层抽象/本质/核心)")
             if not any(m in txt for m in ("代码落点", "代码落位", "契约与配置")):
                 errors.append(f"Popup {pid} missing code anchor marker (代码落点/代码落位/契约与配置)")
+            concrete_re = re.compile(
+                r"(?:<=|>=|!=|==|->|=|\b\d+\s*(?:ms|s|d|天|条|字|MB|KB|B|表|态|项|%|pp)\b|"
+                r"\b(?:SELECT|UPDATE|WHERE|LIMIT|IN\s*\(|assert\(|REGEX)\b|\[a-z\]|"
+                r"\b[A-Z]{2,}_[A-Z0-9_]+\b|未建|未启用|未分流|未引入|无代码|零依赖|待补建|拟定|fail-open|只读)"
+            )
             raw_art = re.search(rf'<article[^>]*id="{re.escape(pid)}"[^>]*>.*?</article>', raw, re.S)
             if raw_art:
                 for pre_m in re.finditer(r"<pre[^>]*>(.*?)</pre>", raw_art.group(0), re.S):
@@ -431,6 +436,8 @@ def main(argv: list[str] | None = None) -> int:
                         errors.append(f"Popup {pid} <pre> contains opaque @RequestBody String payload shell")
                     if re.search(r"\([^)]*,\s*\.\.\.\s*\)", pre_txt):
                         errors.append(f"Popup {pid} <pre> contains truncated parameter ellipsis ', ...)' shell")
+                    if not concrete_re.search(pre_txt):
+                        errors.append(f"Popup {pid} <pre> lacks concrete high-entropy fact (threshold/enum/SQL/boundary)")
 
     # 6b. Glossary / term-card gates
     term_articles = {k: v for k, v in p.articles.items() if "term-card" in v["cls"]}
@@ -450,6 +457,18 @@ def main(argv: list[str] | None = None) -> int:
                 errors.append(f"Glossary card {tid} missing high-level abstraction marker (高层抽象/本质/核心)")
             if not any(m in txt for m in ("代码落点", "代码落位", "契约与配置")):
                 errors.append(f"Glossary card {tid} missing code anchor marker (代码落点/代码落位/契约与配置)")
+            raw_t = re.search(rf'<article[^>]*id="{re.escape(tid)}"[^>]*>.*?</article>', raw, re.S)
+            if raw_t:
+                m_s4 = re.search(r"<s4>(.*?)</s4>", raw_t.group(0), re.S)
+                if m_s4:
+                    s4_txt = html.unescape(re.sub(r"<[^>]+>", " ", m_s4.group(1)))
+                    if not re.search(
+                        r"(?:<=|>=|!=|==|->|=|\b\d+\s*(?:ms|s|d|天|条|字|MB|KB|B|表|态|项|%|pp)\b|"
+                        r"\b(?:SELECT|UPDATE|WHERE|LIMIT|IN\s*\(|assert\(|REGEX)\b|\[a-z\]|"
+                        r"\b[A-Z]{2,}_[A-Z0-9_]+\b|未建|未启用|未分流|未引入|无代码|零依赖|待补建|拟定|fail-open|只读)",
+                        s4_txt,
+                    ):
+                        errors.append(f"Glossary card {tid} layer ④ lacks concrete high-entropy fact")
         owner = node["attrs"].get("data-owner") or ""
         if owner not in VALID_OWNERS:
             errors.append(f"Glossary card {tid} invalid/missing data-owner: {owner!r}")

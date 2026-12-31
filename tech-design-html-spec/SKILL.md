@@ -146,7 +146,7 @@ description: >-
    - 全部 `SCRIPT-*` 存在，全部 `.cue[data-focus]` 目标 `id` 存在，`data-scene` 命中场景表。
    - 全部 `EV-*` 拥有合法 `A/B/C/D` 分级且 `blockquote` 在源文件逐字命中。
    - `#main` 下每个 `p`/`li`/`tbody tr` 均含 `>= 1` 个 `[data-ev]`；仅 C 级必含「待核实/底稿口径」；含 D 级必含「参考/推论」；`TR-`/`ST-` 必含「拟定」。
-   - 全部弹窗与词典卡含 `①②③④⑤`（`--layers 5` 默认，或兼容旧稿 `--layers 3`）且 `④` 层含 `<code>`/`<pre>` 代码锚点；启用 `--require-code-anchor` 时同时拦截裸 `@PostMapping/@GetMapping`、`@RequestBody String payload` 及截断 `..., ...)` 等低惊奇度壳子签名；词典卡含合法且可见的 5 类 `data-owner` 且正文/弹窗有实际引用。
+   - 全部弹窗与词典卡含 `①②③④⑤`（`--layers 5` 默认，或兼容旧稿 `--layers 3`）且 `④` 层含 `<code>`/`<pre>` 代码锚点；启用 `--require-code-anchor` 时同时执行**两类低信息量拦截**：(a) 禁止裸 `@PostMapping/@GetMapping`、`@RequestBody String payload` 及截断 `..., ...)` 壳子签名；(b) 全部弹窗 `<pre>` 与词典卡 `<s4>` 必须包含至少 1 项可验证硬事实（赋值/比较/阈值单位/SQL/枚举/正则或明确边界词 `未建/未启用/未分流/零依赖/fail-open/待补建/拟定`）；词典卡含合法且可见的 5 类 `data-owner` 且正文/弹窗有实际引用。
    - 主画布（`--main-sections`）含矢量 `<svg>` 连线且无裸字符 `.parr` 箭头（`--strict-svg-arrows`）。
 
    运行示例：
