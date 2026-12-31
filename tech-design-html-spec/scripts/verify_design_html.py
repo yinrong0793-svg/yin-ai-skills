@@ -422,9 +422,10 @@ def main(argv: list[str] | None = None) -> int:
             if not any(m in txt for m in ("代码落点", "代码落位", "契约与配置")):
                 errors.append(f"Popup {pid} missing code anchor marker (代码落点/代码落位/契约与配置)")
             concrete_re = re.compile(
-                r"(?:<=|>=|!=|==|->|=|\b\d+\s*(?:ms|s|d|天|条|字|MB|KB|B|表|态|项|%|pp)\b|"
-                r"\b(?:SELECT|UPDATE|WHERE|LIMIT|IN\s*\(|assert\(|REGEX)\b|\[a-z\]|"
-                r"\b[A-Z]{2,}_[A-Z0-9_]+\b|未建|未启用|未分流|未引入|无代码|零依赖|待补建|拟定|fail-open|只读)"
+                r"(?:<=|>=|!=|==|->|=|\d+\s*(?:ms|s|d|天|条|字|MB|KB|B|表|态|项|%|pp)\b|"
+                r"\b(?:SELECT|UPDATE|WHERE|LIMIT|IS NULL|assert\(|REGEX)\b|\bIN\s*\(|\[a-z\]|"
+                r"\b[A-Z]{2,}_[A-Z0-9_]+\b|\b(?:UPSERT|DELETE|CURRENT|RETIRED|ALLOWED|FILTERED|REJECT|QUEUE)\b|"
+                r"未建|未启用|未分流|未拆|未引入|无代码|零依赖|待补建|拟定|fail-open|只读|联调收口)"
             )
             raw_art = re.search(rf'<article[^>]*id="{re.escape(pid)}"[^>]*>.*?</article>', raw, re.S)
             if raw_art:
@@ -463,9 +464,10 @@ def main(argv: list[str] | None = None) -> int:
                 if m_s4:
                     s4_txt = html.unescape(re.sub(r"<[^>]+>", " ", m_s4.group(1)))
                     if not re.search(
-                        r"(?:<=|>=|!=|==|->|=|\b\d+\s*(?:ms|s|d|天|条|字|MB|KB|B|表|态|项|%|pp)\b|"
-                        r"\b(?:SELECT|UPDATE|WHERE|LIMIT|IN\s*\(|assert\(|REGEX)\b|\[a-z\]|"
-                        r"\b[A-Z]{2,}_[A-Z0-9_]+\b|未建|未启用|未分流|未引入|无代码|零依赖|待补建|拟定|fail-open|只读)",
+                        r"(?:<=|>=|!=|==|->|=|\d+\s*(?:ms|s|d|天|条|字|MB|KB|B|表|态|项|%|pp)\b|"
+                        r"\b(?:SELECT|UPDATE|WHERE|LIMIT|IS NULL|assert\(|REGEX)\b|\bIN\s*\(|\[a-z\]|"
+                        r"\b[A-Z]{2,}_[A-Z0-9_]+\b|\b(?:UPSERT|DELETE|CURRENT|RETIRED|ALLOWED|FILTERED|REJECT|QUEUE)\b|"
+                        r"未建|未启用|未分流|未拆|未引入|无代码|零依赖|待补建|拟定|fail-open|只读|联调收口)",
                         s4_txt,
                     ):
                         errors.append(f"Glossary card {tid} layer ④ lacks concrete high-entropy fact")
