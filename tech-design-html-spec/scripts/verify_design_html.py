@@ -421,6 +421,16 @@ def main(argv: list[str] | None = None) -> int:
                 errors.append(f"Popup {pid} missing high-level abstraction marker (高层抽象/本质/核心)")
             if not any(m in txt for m in ("代码落点", "代码落位", "契约与配置")):
                 errors.append(f"Popup {pid} missing code anchor marker (代码落点/代码落位/契约与配置)")
+            raw_art = re.search(rf'<article[^>]*id="{re.escape(pid)}"[^>]*>.*?</article>', raw, re.S)
+            if raw_art:
+                for pre_m in re.finditer(r"<pre[^>]*>(.*?)</pre>", raw_art.group(0), re.S):
+                    pre_txt = html.unescape(pre_m.group(1))
+                    if re.search(r"@(?:Post|Get|Put|Delete|Patch|Request)Mapping\s*\(", pre_txt):
+                        errors.append(f"Popup {pid} <pre> contains low-entropy HTTP mapping shell (write real discriminator/enum/default/branch)")
+                    if re.search(r"@RequestBody\s+String\s+payload\b", pre_txt):
+                        errors.append(f"Popup {pid} <pre> contains opaque @RequestBody String payload shell")
+                    if re.search(r"\([^)]*,\s*\.\.\.\s*\)", pre_txt):
+                        errors.append(f"Popup {pid} <pre> contains truncated parameter ellipsis ', ...)' shell")
 
     # 6b. Glossary / term-card gates
     term_articles = {k: v for k, v in p.articles.items() if "term-card" in v["cls"]}
